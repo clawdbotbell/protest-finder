@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>NYC Camera Grid - Manhattan</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, sans-serif; background: #1a1a1a; color: #fff; padding: 12px; padding-top: env(safe-area-inset-top, 12px); }
+        h1 { margin-bottom: 8px; font-size: 20px; }
+        
+        .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+        .tabs button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 14px; background: #333; color: #fff; }
+        .tabs button.active { background: #4CAF50; }
+        
+        .zones { margin-bottom: 12px; }
+        .zones h3 { margin-bottom: 8px; font-size: 14px; color: #888; }
+        .zone-list { display: flex; gap: 6px; flex-wrap: wrap; }
+        .zone-list button { background: #333; padding: 10px 14px; font-size: 14px; border-radius: 20px; border: none; color: white; -webkit-tap-highlight-color: transparent; }
+        .zone-list button:active, .zone-list button.active { background: #4CAF50; }
+        
+        .controls { margin-bottom: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .controls button { padding: 12px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; background: #4CAF50; color: white; }
+        .status { padding: 8px 12px; background: #333; border-radius: 8px; font-size: 14px; flex: 1; }
+        
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .camera { background: #222; border-radius: 8px; overflow: hidden; position: relative; }
+        .camera img { width: 100%; height: 120px; object-fit: cover; display: block; cursor: pointer; }
+        .camera .info { padding: 6px; font-size: 11px; }
+        .camera .name { font-weight: bold; margin-bottom: 2px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .camera .meta { color: #888; font-size: 10px; }
+        .camera .meta a { color: #4CAF50; }
+        
+        /* Map view */
+        .map-view { display: none; position: relative; background: #222; border-radius: 8px; min-height: 70vh; overflow: hidden; }
+        .map-view.active { display: block; }
+        .grid-view { display: block; }
+        .grid-view.hidden { display: none; }
+        
+        /* Live map view */
+        .livemap-view { display: none; }
+        .livemap-view.active { display: block; }
+        #leaflet-map { height: 75vh; border-radius: 12px; }
+        .camera-marker { border: 2px solid #f44336; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: width 0.2s, height 0.2s; overflow: hidden; }
+        .camera-marker img { width: 100%; height: 100%; object-fit: cover; }
+        .leaflet-popup-content { padding: 0; }
+        .leaflet-popup-content img { width: 250px; height: auto; display: block; border-radius: 4px; }
+        .leaflet-popup-content .popup-title { padding: 8px; font-size: 12px; font-weight: bold; background: #222; color: #fff; }
+        
+        /* Protest view */
+        .protest-view { display: none; }
+        .protest-view.active { display: block; }
+        .protest-header { background: linear-gradient(135deg, #f44336, #ff9800); padding: 16px; border-radius: 12px; margin-bottom: 12px; text-align: center; }
+        .protest-header h2 { font-size: 18px; margin-bottom: 4px; }
+        .protest-header p { font-size: 12px; opacity: 0.9; }
+        .protest-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .protest-grid .camera { border: 2px solid transparent; }
+        .protest-grid .camera.nearby { border-color: #f44336; }
+        .protest-grid .camera .distance { position: absolute; top: 4px; left: 4px; background: rgba(244,67,54,0.9); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; }
+        
+        /* Classification badges */
+        .camera .badge { position: absolute; top: 4px; right: 4px; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: bold; text-transform: uppercase; }
+        .badge.PROTEST { background: #f44336; animation: pulse 1s infinite; }
+        .badge.CROWD { background: #ff9800; }
+        .badge.TRAFFIC { background: #4CAF50; }
+        .badge.EMPTY { background: #666; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        
+        .map-dot { position: absolute; width: 40px; height: 40px; border-radius: 4px; overflow: hidden; border: 2px solid #4CAF50; cursor: pointer; transition: transform 0.2s, z-index 0s; }
+        .map-dot:hover, .map-dot:active { transform: scale(2.5); z-index: 100; }
+        .map-dot img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .map-labels { position: absolute; left: 8px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 0; pointer-events: none; }
+        .map-label { font-size: 10px; color: #666; background: rgba(0,0,0,0.7); padding: 2px 6px; border-radius: 4px; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.95); z-index: 1000; padding: 10px; }
+        .modal.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .modal img { max-width: 100%; max-height: 70vh; border-radius: 8px; }
+        .modal .close { position: absolute; top: 16px; right: 16px; font-size: 36px; cursor: pointer; padding: 10px; }
+        .modal .caption { margin-top: 12px; text-align: center; font-size: 14px; padding: 0 20px; }
+        
+        .loading { text-align: center; padding: 40px; }
+        
+        @media (min-width: 500px) {
+            .grid { grid-template-columns: repeat(3, 1fr); }
+            .protest-grid { grid-template-columns: repeat(3, 1fr); }
+            .camera img { height: 140px; }
+            .map-dot { width: 50px; height: 50px; }
+        }
+        @media (min-width: 768px) {
+            .grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+            .protest-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+            .camera img { height: 160px; }
+            .map-dot { width: 60px; height: 60px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>📷 Manhattan Cameras</h1>
+    
+    <div class="tabs">
+        <button onclick="showView('grid')">🔲 Grid</button>
+        <button onclick="showView('map')">🗺️ Abstract</button>
+        <button class="active" onclick="showView('protest')" style="background:#f44336">🔥 Protest</button>
+        <button onclick="showView('livemap')" style="background:#2196F3">🌍 Live Map</button>
+    </div>
+    
+    <div class="zones" style="display:none">
+        <h3>Select Zone (by latitude):</h3>
+        <div class="zone-list">
+            <button onclick="filterByZone('downtown')" class="active">Downtown<br><small>City Hall → Union Sq</small></button>
+            <button onclick="filterByZone('midtown-south')">Midtown South<br><small>Union Sq → 42nd</small></button>
+            <button onclick="filterByZone('midtown')">Midtown<br><small>42nd → 59th</small></button>
+            <button onclick="filterByZone('uptown')">Uptown<br><small>59th → 125th</small></button>
+            <button onclick="filterByZone('all')">All Manhattan</button>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <button onclick="refreshImages()">🔄 Refresh</button>
+        <button onclick="classifyVisible()" id="classify-btn" style="background:#9C27B0">🤖 Classify</button>
+        <div class="status" id="status">Loading...</div>
+    </div>
+    <div id="classify-status" style="display:none; padding:8px 12px; background:#9C27B0; border-radius:8px; margin-bottom:12px; font-size:13px;"></div>
+    
+    <div class="grid-view hidden" id="grid">
+        <div class="loading">Loading cameras...</div>
+    </div>
+    
+    <div class="map-view" id="map">
+        <div class="map-labels" id="map-labels"></div>
+    </div>
+    
+    <div class="protest-view active" id="protest">
+        <div class="protest-header">
+            <h2>📍 Washington Square Park</h2>
+            <p>Cameras sorted by distance from protest location</p>
+        </div>
+        <div class="protest-grid" id="protest-grid"></div>
+    </div>
+    
+    <div class="livemap-view" id="livemap">
+        <div id="leaflet-map"></div>
+    </div>
+    
+    <div class="modal" id="modal" onclick="closeModal()">
+        <span class="close">&times;</span>
+        <img id="modal-img" src="">
+        <div class="caption" id="modal-caption"></div>
+    </div>
+
+    <script>
+        let allCameras = [];
+        let filteredCameras = [];
+        let protestCameras = [];
+        let mapCameras = [];
+        let currentView = 'protest'; // Default to protest view
+        let currentZone = 'downtown';
+        let leafletMap = null;
+        let mapMarkers = [];
+        let classifications = {};
+        
+        // Protest location: Washington Square Park
+        const protestLocation = { lat: 40.7308, lng: -73.9973, name: 'Washington Square Park' };
+        
+        // Calculate distance in meters between two lat/lng points
+        function getDistance(lat1, lng1, lat2, lng2) {
+            const R = 6371000; // Earth's radius in meters
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+        
+        // Latitude zones for Manhattan
+        const zones = {
+            'downtown': { minLat: 40.7050, maxLat: 40.7359, label: 'City Hall to Union Square' },
+            'midtown-south': { minLat: 40.7359, maxLat: 40.7550, label: 'Union Square to 42nd St' },
+            'midtown': { minLat: 40.7550, maxLat: 40.7670, label: '42nd St to 59th St' },
+            'uptown': { minLat: 40.7670, maxLat: 40.8100, label: '59th St to 125th St' },
+            'all': { minLat: 40.7000, maxLat: 40.8800, label: 'All Manhattan' }
+        };
+        
+        // Longitude bounds for Manhattan (roughly)
+        const manhattanLng = { min: -74.02, max: -73.93 };
+        
+        function getApiBase() {
+            const path = window.location.pathname;
+            return path.includes('/protest') ? '/protest' : '';
+        }
+        
+        async function fetchCameras() {
+            const resp = await fetch(getApiBase() + '/api/cameras');
+            return await resp.json();
+        }
+        
+        async function loadClassifications() {
+            try {
+                const resp = await fetch(getApiBase() + '/api/classifications');
+                classifications = await resp.json();
+                console.log('Loaded', Object.keys(classifications).length, 'classifications');
+            } catch (e) {
+                console.log('No classifications loaded');
+            }
+        }
+        
+        async function classifyVisible() {
+            const btn = document.getElementById('classify-btn');
+            const statusEl = document.getElementById('classify-status');
+            
+            // Get currently visible cameras (protest view cameras)
+            const toClassify = protestCameras.slice(0, 20); // First 20
+            
+            btn.disabled = true;
+            btn.textContent = '🤖 Classifying...';
+            statusEl.style.display = 'block';
+            statusEl.textContent = `Classifying ${toClassify.length} cameras with Claude Haiku...`;
+            
+            try {
+                const resp = await fetch(getApiBase() + '/api/classify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cameras: toClassify })
+                });
+                const data = await resp.json();
+                
+                // Merge results
+                Object.assign(classifications, data.results);
+                
+                // Count categories
+                const counts = { PROTEST: 0, CROWD: 0, TRAFFIC: 0, EMPTY: 0 };
+                Object.values(data.results).forEach(r => {
+                    if (counts[r.category] !== undefined) counts[r.category]++;
+                });
+                
+                statusEl.textContent = `✅ Done! PROTEST: ${counts.PROTEST}, CROWD: ${counts.CROWD}, TRAFFIC: ${counts.TRAFFIC}, EMPTY: ${counts.EMPTY}`;
+                
+                // Re-render current view
+                if (currentView === 'protest') renderProtest();
+                else if (currentView === 'grid') renderGrid();
+                
+            } catch (e) {
+                statusEl.textContent = `❌ Error: ${e.message}`;
+            }
+            
+            btn.disabled = false;
+            btn.textContent = '🤖 Classify';
+        }
+        
+        function getBadgeHtml(cameraId) {
+            const c = classifications[cameraId];
+            if (!c) return '';
+            return `<span class="badge ${c.category}">${c.category}</span>`;
+        }
+        
+        async function loadCameras() {
+            try {
+                // Load classifications first
+                await loadClassifications();
+                
+                if (allCameras.length === 0) {
+                    allCameras = await fetchCameras();
+                    // Filter to Manhattan only
+                    allCameras = allCameras.filter(c => 
+                        c.area === 'Manhattan' && c.isOnline === "true"
+                    );
+                    // Sort by latitude (north to south)
+                    allCameras.sort((a, b) => b.latitude - a.latitude);
+                    
+                    // Prepare protest cameras - sorted by distance
+                    protestCameras = allCameras.map(c => ({
+                        ...c,
+                        distance: getDistance(protestLocation.lat, protestLocation.lng, c.latitude, c.longitude)
+                    })).sort((a, b) => a.distance - b.distance).slice(0, 30); // Nearest 30
+                    
+                    // Prepare map cameras - ALL Manhattan cameras
+                    mapCameras = allCameras.map(c => ({
+                        ...c,
+                        distance: getDistance(protestLocation.lat, protestLocation.lng, c.latitude, c.longitude)
+                    })).sort((a, b) => a.distance - b.distance);
+                }
+                
+                if (currentView === 'protest') {
+                    renderProtest();
+                } else {
+                    filterByZone(currentZone);
+                }
+            } catch (e) {
+                document.getElementById('grid').innerHTML = `<div class="loading">Error: ${e.message}</div>`;
+            }
+        }
+        
+        function filterByZone(zoneName) {
+            currentZone = zoneName;
+            const zone = zones[zoneName];
+            
+            // Update active button
+            document.querySelectorAll('.zone-list button').forEach(btn => btn.classList.remove('active'));
+            event?.target?.classList.add('active');
+            
+            filteredCameras = allCameras.filter(c => 
+                c.latitude >= zone.minLat && c.latitude <= zone.maxLat
+            );
+            
+            // Sort by latitude (north to south)
+            filteredCameras.sort((a, b) => b.latitude - a.latitude);
+            
+            document.getElementById('status').textContent = `${filteredCameras.length} cameras · ${zone.label}`;
+            
+            if (currentView === 'grid') {
+                renderGrid();
+            } else {
+                renderMap();
+            }
+        }
+        
+        function showView(view) {
+            currentView = view;
+            document.querySelectorAll('.tabs button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Hide all views
+            document.getElementById('grid').classList.add('hidden');
+            document.getElementById('map').classList.remove('active');
+            document.getElementById('protest').classList.remove('active');
+            document.getElementById('livemap').classList.remove('active');
+            document.querySelector('.zones').style.display = 'block';
+            
+            if (view === 'grid') {
+                document.getElementById('grid').classList.remove('hidden');
+                renderGrid();
+            } else if (view === 'map') {
+                document.getElementById('map').classList.add('active');
+                renderMap();
+            } else if (view === 'protest') {
+                document.getElementById('protest').classList.add('active');
+                document.querySelector('.zones').style.display = 'none';
+                renderProtest();
+            } else if (view === 'livemap') {
+                document.getElementById('livemap').classList.add('active');
+                document.querySelector('.zones').style.display = 'none';
+                renderLiveMap();
+            }
+        }
+        
+        function renderProtest() {
+            const grid = document.getElementById('protest-grid');
+            const status = document.getElementById('status');
+            
+            grid.innerHTML = protestCameras.map(c => {
+                const distStr = c.distance < 1000 ? `${Math.round(c.distance)}m` : `${(c.distance/1000).toFixed(1)}km`;
+                const isNearby = c.distance < 500;
+                const badge = getBadgeHtml(c.id);
+                return `
+                <div class="camera ${isNearby ? 'nearby' : ''}" data-id="${c.id}">
+                    <span class="distance">${distStr}</span>
+                    ${badge}
+                    <img src="${c.imageUrl}" 
+                         onclick="openModal('${c.imageUrl}', '${c.name.replace(/'/g, "\\'")}')"
+                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect fill=%22%23333%22 width=%22100%%22 height=%22100%%22/><text x=%2250%%22 y=%2250%%22 fill=%22%23666%22 text-anchor=%22middle%22>No Signal</text></svg>'"
+                         loading="lazy">
+                    <div class="info">
+                        <div class="name">${c.name}</div>
+                        <div class="meta"><a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank">Map</a></div>
+                    </div>
+                </div>
+            `}).join('');
+            
+            status.textContent = `${protestCameras.length} cameras near ${protestLocation.name}`;
+        }
+        
+        function renderGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = filteredCameras.map(c => `
+                <div class="camera" data-id="${c.id}">
+                    ${getBadgeHtml(c.id)}
+                    <img src="${c.imageUrl}" 
+                         onclick="openModal('${c.imageUrl}', '${c.name.replace(/'/g, "\\'")}')"
+                         onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22200%22><rect fill=%22%23333%22 width=%22100%%22 height=%22100%%22/><text x=%2250%%22 y=%2250%%22 fill=%22%23666%22 text-anchor=%22middle%22>No Signal</text></svg>'"
+                         loading="lazy">
+                    <div class="info">
+                        <div class="name">${c.name}</div>
+                        <div class="meta"><a href="https://www.google.com/maps?q=${c.latitude},${c.longitude}" target="_blank">Map</a></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderMap() {
+            const map = document.getElementById('map');
+            const zone = zones[currentZone];
+            
+            // Calculate bounds
+            const latRange = zone.maxLat - zone.minLat;
+            const lngRange = manhattanLng.max - manhattanLng.min;
+            
+            let html = '';
+            filteredCameras.forEach(c => {
+                // Map lat/lng to percentage positions
+                const top = ((zone.maxLat - c.latitude) / latRange) * 90 + 5; // 5-95%
+                const left = ((c.longitude - manhattanLng.min) / lngRange) * 80 + 10; // 10-90%
+                
+                html += `<div class="map-dot" style="top:${top}%;left:${left}%" 
+                             onclick="openModal('${c.imageUrl}', '${c.name.replace(/'/g, "\\'")}')">
+                    <img src="${c.imageUrl}" loading="lazy" 
+                         onerror="this.parentElement.style.display='none'">
+                </div>`;
+            });
+            
+            // Add labels
+            const labels = document.getElementById('map-labels');
+            labels.innerHTML = `
+                <div class="map-label">N ↑</div>
+                <div class="map-label">S ↓</div>
+            `;
+            
+            map.innerHTML = html + labels.outerHTML;
+        }
+        
+        function getMarkerSize(zoom) {
+            // Scale marker size based on zoom level
+            const baseSize = 30;
+            const scale = Math.pow(1.3, zoom - 13);
+            const size = Math.min(Math.max(baseSize * scale, 20), 200);
+            return [size, size * 0.75];
+        }
+        
+        function updateMarkerSizes() {
+            if (!leafletMap) return;
+            const zoom = leafletMap.getZoom();
+            const [w, h] = getMarkerSize(zoom);
+            document.querySelectorAll('.camera-marker').forEach(el => {
+                el.style.width = w + 'px';
+                el.style.height = h + 'px';
+            });
+        }
+        
+        function renderLiveMap() {
+            const status = document.getElementById('status');
+            status.textContent = `${mapCameras.length} cameras on map`;
+            
+            // Initialize map if needed
+            if (!leafletMap) {
+                leafletMap = L.map('leaflet-map').setView([protestLocation.lat, protestLocation.lng], 15);
+                L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; OpenStreetMap &copy; CARTO',
+                    maxZoom: 19
+                }).addTo(leafletMap);
+                
+                // Add protest marker
+                L.circleMarker([protestLocation.lat, protestLocation.lng], {
+                    radius: 15,
+                    fillColor: '#f44336',
+                    color: '#fff',
+                    weight: 3,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(leafletMap).bindPopup('<b>🔥 Protest Location</b><br>Washington Square Park');
+                
+                // Update marker sizes on zoom
+                leafletMap.on('zoomend', updateMarkerSizes);
+            }
+            
+            // Clear existing markers
+            mapMarkers.forEach(m => leafletMap.removeLayer(m));
+            mapMarkers = [];
+            
+            // Get initial size
+            const [w, h] = getMarkerSize(leafletMap.getZoom());
+            
+            // Add camera markers
+            mapCameras.forEach(c => {
+                const icon = L.divIcon({
+                    className: 'camera-marker',
+                    html: `<img src="${c.imageUrl}" onerror="this.parentElement.style.display='none'">`,
+                    iconSize: [w, h],
+                    iconAnchor: [w/2, h/2]
+                });
+                
+                const marker = L.marker([c.latitude, c.longitude], { icon })
+                    .addTo(leafletMap)
+                    .bindPopup(`
+                        <img src="${c.imageUrl}?t=${Date.now()}" onerror="this.style.display='none'">
+                        <div class="popup-title">${c.name}</div>
+                    `, { maxWidth: 300 });
+                
+                mapMarkers.push(marker);
+            });
+            
+            // Fix map size after display
+            setTimeout(() => {
+                leafletMap.invalidateSize();
+                updateMarkerSizes();
+            }, 100);
+        }
+        
+        function refreshImages() {
+            const images = document.querySelectorAll('.camera img, .map-dot img');
+            images.forEach(img => {
+                const base = img.src.split('?')[0];
+                if (!base.includes('data:')) {
+                    img.src = base + '?t=' + Date.now();
+                }
+            });
+            document.getElementById('status').textContent = `Refreshed ${images.length} cameras`;
+        }
+        
+        function openModal(src, name) {
+            const modal = document.getElementById('modal');
+            document.getElementById('modal-img').src = src + '?t=' + Date.now();
+            document.getElementById('modal-caption').textContent = name;
+            modal.classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+        
+        // Auto-refresh every 30 seconds
+        setInterval(refreshImages, 30000);
+        
+        // Initial load
+        loadCameras();
+    </script>
+</body>
+</html>

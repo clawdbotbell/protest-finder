@@ -1,0 +1,142 @@
+{
+  "04589f46-2429-4e26-ad46-12a1198e9a9c": {
+    "category": "TRAFFIC",
+    "name": "6 Ave @ West Houston St",
+    "timestamp": 1769815339999
+  },
+  "db84e6bd-1436-4213-bbfb-f6e0ceab38c7": {
+    "category": "TRAFFIC",
+    "name": "West Houston @ Varick St",
+    "timestamp": 1769815344220
+  },
+  "d138b651-e2ed-4065-a0f9-ef56a65f61d4": {
+    "category": "TRAFFIC",
+    "name": "West Broadway @ West Houston St",
+    "timestamp": 1769815337631
+  },
+  "0ff11926-fcf0-4e3b-8aea-ffc0ea4f2228": {
+    "category": "TRAFFIC",
+    "name": "West Houston @ Hudson St",
+    "timestamp": 1769815348688
+  },
+  "58ca7f66-a60c-4b2d-9cb5-a68e8ac545ac": {
+    "category": "TRAFFIC",
+    "name": "Varick st @ Broome st",
+    "timestamp": 1769815353987
+  },
+  "5214cfe8-ccfc-42e9-8e2a-ff2865c1a518": {
+    "category": "CROWD",
+    "name": "Houston St @ Broadway",
+    "timestamp": 1769815340939
+  },
+  "67a4769b-dfb2-4a0d-9605-114df107646c": {
+    "category": "TRAFFIC",
+    "name": "West St @ West Houston St",
+    "timestamp": 1769815270461
+  },
+  "63e79f0b-7dea-4c8e-864c-f3315f9cc62c": {
+    "category": "TRAFFIC",
+    "name": "Grand St @ Broadway",
+    "timestamp": 1769815325508
+  },
+  "25ad72fe-e74c-49af-b4c0-34c9eac14655": {
+    "category": "TRAFFIC",
+    "name": "Holland Tunnel",
+    "timestamp": 1769815273298
+  },
+  "b6847d0c-ee18-409e-a3b8-e68f8365047c": {
+    "category": "TRAFFIC",
+    "name": "West St @ Clarkson",
+    "timestamp": 1769815272334
+  },
+  "6fa8acf2-f5bf-4200-afde-1240868ca3e3": {
+    "category": "TRAFFIC",
+    "name": "Houston St @ Lafeyette St",
+    "timestamp": 1769815343134
+  },
+  "7d10cfbb-0465-4958-90fc-ddd5349d6635": {
+    "category": "TRAFFIC",
+    "name": "West St @ Canal St",
+    "timestamp": 1769815275479
+  },
+  "85837859-3e5d-4e1b-8740-1c2ea3ed5662": {
+    "category": "TRAFFIC",
+    "name": "Broome St and Lafayette St",
+    "timestamp": 1769815356885
+  },
+  "93dea5a7-a63f-4415-ae12-f32b62540f11": {
+    "category": "TRAFFIC",
+    "name": "Kenmare St @ Cleveland pl",
+    "timestamp": 1769815354737
+  },
+  "1572a83a-0a4f-4a7b-84a0-fec0890a2de3": {
+    "category": "TRAFFIC",
+    "name": "C4-WST-03-Med_at_Vestry_St",
+    "timestamp": 1769815281312
+  },
+  "6d7298dd-f56a-4d33-b1d4-b2c1ec659dda": {
+    "category": "EMPTY",
+    "name": "C4-WST-02-NB_at_Vestry_St",
+    "timestamp": 1769815282734
+  },
+  "b95471db-03ed-4fc3-9b91-561328029fd4": {
+    "category": "TRAFFIC",
+    "name": "Houston St @ Bowery St",
+    "timestamp": 1769815347737
+  },
+  "96be7098-dda4-42da-bfe2-55bc5c6b94fb": {
+    "category": "TRAFFIC",
+    "name": "Baxter St @ Canal Street",
+    "timestamp": 1769815206044
+  },
+  "afff9762-e6d4-4b4d-a2e7-60c13763dd16": {
+    "category": "TRAFFIC",
+    "name": "Bowery @ Cooper Sq & 4 St",
+    "timestamp": 1769815342211
+  },
+  "3dc1adcd-7a47-45c3-a667-9d8fae9fdcd0": {
+    "category": "TRAFFIC",
+    "name": "8 Ave @ 14 St",
+    "timestamp": 1769815357504
+  },
+  "3546896d-d4c6-4966-8a43-2fe62e26526f": {
+    "category": "CROWD",
+    "name": "E 8 St @ Lafayette St",
+    "timestamp": 1769815338662
+  },
+  "444aa32f-8102-4ca6-a7f8-5c9fd8fd5571": {
+    "category": "TRAFFIC",
+    "name": "Houston St @ Christies St",
+    "timestamp": 1769815352441
+  },
+  "d47d2f63-cdc1-4f28-bc4c-e64ac07e4f1d": {
+    "category": "CROWD",
+    "name": "Union Sq @ 14 St",
+    "timestamp": 1769815345009
+  },
+  "f9cb9d4c-10ad-42e4-8997-dbc9e12bd55a": {
+    "category": "TRAFFIC",
+    "name": "E 14 St @ Irving Pl/Lexington Av",
+    "timestamp": 1769815345835
+  },
+  "cd229284-a743-4ac4-9430-366f11e68d6c": {
+    "category": "CROWD",
+    "name": "Irving Pl @ 14 St",
+    "timestamp": 1769815346712
+  },
+  "63bf5db0-582d-4482-ad51-52338c7f9906": {
+    "category": "CROWD",
+    "name": "3 Ave @ 14 St",
+    "timestamp": 1769815350128
+  },
+  "ebac5b6e-bd3a-4046-926b-7446edab9bee": {
+    "category": "CROWD",
+    "name": "3 Ave @ E 14 St",
+    "timestamp": 1769815351087
+  },
+  "02d7db8e-481d-477e-9cdb-a2b6c6ec1ca3": {
+    "category": "TRAFFIC",
+    "name": "2 Ave @ E 14 St",
+    "timestamp": 1769815355825
+  }
+}
